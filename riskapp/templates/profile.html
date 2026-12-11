@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Profile — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 30px; font-weight: 800; }
+        .brand span { display: block; color: #91a9c4; font-size: 10px; letter-spacing: 2px; }
+        .side a { display: block; padding: 13px; margin: 5px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; }
+        .side a:hover, .side a.active { background: #173b65; color: white; }
+        .main { min-width: 0; padding: 30px; }
+        .card { max-width: 850px; margin-top: 24px; padding: 26px; border: 1px solid #e5ebf3; border-radius: 14px; background: white; }
+        .identity { display: flex; align-items: center; gap: 18px; padding-bottom: 22px; border-bottom: 1px solid #edf1f6; }
+        .identity > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+        .photo { width: 92px; height: 92px; flex: 0 0 92px; overflow: hidden; border-radius: 50%; background: #dfeaff; color: #3478f6; display: grid; place-items: center; font-size: 36px; font-weight: 800; }
+        .photo img { width: 100%; height: 100%; object-fit: cover; }
+        .identity h2 { margin: 0 0 4px; }
+        .muted { color: #75849a; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+        .field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; }
+        .field input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #dbe4ef; border-radius: 8px; }
+        .field input[type="file"] { width: 100%; max-width: 100%; min-width: 0; height: auto; padding: 10px; overflow: hidden; }
+        .button { min-width: 180px; height: 44px; margin-top: 22px; padding: 0 16px; border: 0; border-radius: 8px; background: #3478f6; color: white; font-weight: 800; cursor: pointer; }
+        .button:hover { background: #235bd1; }
+        .message { margin: 16px 0; padding: 12px; border-radius: 8px; }
+        .success { background: #eaf8f3; color: #137a5b; }
+        .error { background: #fdecef; color: #b83249; }
+        @media (max-width: 700px) {
+            .shell { grid-template-columns: minmax(0, 1fr); }
+            .side { min-height: auto; }
+            .grid { grid-template-columns: 1fr; }
+            .main { padding: 20px 18px; }
+            .identity { align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side">
+        <div class="brand">◈ CampusShield<span>RISK MANAGEMENT</span></div>
+        <a href="{% url 'home' %}">▦ Risk Assessment</a>
+        <a href="{% url 'history' %}">◷ Simulation History</a>
+        <a href="{% url 'scenarios' %}">◎ Risk Scenarios</a>
+        <a href="{% url 'controls' %}">◆ Security Controls</a>
+        <a class="active" href="{% url 'profile' %}">◉ Profile</a>
+        <a href="{% url 'settings' %}">⚙ Settings</a>
+        <a href="{% url 'logout' %}">↪ Sign Out</a>
+    </aside>
+    <main class="main">
+        <h1>My Profile</h1>
+        {% if messages %}
+            {% for message in messages %}
+            <div class="message {% if message.tags == 'error' %}error{% else %}success{% endif %}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        <form class="card" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="identity">
+                <div class="photo">
+                    {% if profile.profile_picture %}
+                    <img src="{{ profile.profile_picture.url }}" alt="Profile photo">
+                    {% else %}
+                    {{ request.user.first_name|first|default:request.user.username|first|upper }}
+                    {% endif %}
+                </div>
+                <div>
+                    <h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
+                    <small class="muted">{{ request.user.email }}</small>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="field">
+                    <label for="first-name">First name</label>
+                    <input id="first-name" name="first_name" value="{{ request.user.first_name }}" autocomplete="given-name">
+                </div>
+                <div class="field">
+                    <label for="last-name">Last name</label>
+                    <input id="last-name" name="last_name" value="{{ request.user.last_name }}" autocomplete="family-name">
+                </div>
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email" value="{{ request.user.email }}" autocomplete="email">
+                </div>
+                <div class="field">
+                    <label for="phone">Phone number</label>
+                    <input id="phone" name="phone" type="tel" value="{{ profile.phone }}" autocomplete="tel">
+                </div>
+                <div class="field">
+                    <label for="department">Department</label>
+                    <input id="department" name="department" value="{{ profile.department }}">
+                </div>
+                <div class="field">
+                    <label for="profile-picture">Profile picture</label>
+                    <input id="profile-picture" name="profile_picture" type="file" accept="image/*">
+                </div>
+            </div>
+            <button class="button" type="submit">Save Changes</button>
+        </form>
+    </main>
+</div>
+</body>
+</html>

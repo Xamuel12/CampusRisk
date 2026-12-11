@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Security Controls — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 24px; font-weight: 800; }
+        .side a { display: block; padding: 11px 12px; margin: 4px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; font-size: 13px; }
+        .side a:hover, .side a.active { background: #173b65; color: white; }
+        .main { padding: 30px; }
+        .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .heading h1 { margin: 0; }
+        .intro { color: #75849a; line-height: 1.6; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+        .card { padding: 20px; border: 1px solid #e5ebf3; border-radius: 12px; background: white; }
+        .card h2 { margin: 0 0 8px; font-size: 17px; }
+        .param { margin-bottom: 12px; color: #75849a; font-size: 11px; font-weight: 700; }
+        .rule { padding: 12px; border-left: 3px solid #20a47a; background: #f4faf7; color: #47715a; font-size: 13px; line-height: 1.5; }
+        .applies { margin-top: 12px; color: #52657c; font-size: 12px; }
+        .action { display: inline-block; margin-top: 14px; color: #2767d8; font-size: 13px; font-weight: 700; text-decoration: none; }
+        .button { padding: 11px 14px; border-radius: 8px; background: #3478f6; color: white; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .empty { padding: 24px; background: white; border-radius: 12px; color: #75849a; }
+        @media (max-width: 800px) { .shell { grid-template-columns: 1fr; } .side { min-height: auto; display: flex; gap: 4px; overflow-x: auto; padding: 10px; } .brand { display: none; } .side a { flex: 0 0 auto; margin: 0; } .grid { grid-template-columns: 1fr; } .main { padding: 20px 16px; } }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side" aria-label="Main navigation">
+        <div class="brand">◈ CampusShield</div>
+        <a href="{% url 'home' %}">Risk Assessment</a>
+        <a href="{% url 'risk_register' %}">Risk Register</a>
+        <a href="{% url 'history' %}">Assessment History</a>
+        {% if profile.role == "manager" %}<a href="{% url 'catalog' kind='assets' %}">Campus Assets</a>{% endif %}
+        <a href="{% url 'scenarios' %}">Risk Scenarios</a>
+        <a class="active" href="{% url 'controls' %}">Security Controls</a>
+        {% if profile.role == "manager" %}<a href="{% url 'catalog' kind='controls' %}">Manage Controls</a>{% endif %}
+        <a href="{% url 'profile' %}">Profile</a>
+        <a href="{% url 'settings' %}">Settings</a>
+    </aside>
+    <main class="main">
+        <div class="heading"><h1>Security Controls</h1>{% if profile.role == "manager" %}<a class="button" href="{% url 'catalog' kind='controls' %}">Manage controls</a>{% endif %}</div>
+        <p class="intro">Controls are mapped to scenarios and apply an estimated effectiveness to likelihood or impact. Estimates should be reviewed against evidence from your organization.</p>
+        <div class="grid">
+            {% for control in controls %}
+            <article class="card">
+                <h2>{{ control.control_name }}</h2>
+                <div class="param">ADJUSTS {{ control.get_affected_parameter_display|upper }} · {{ control.effectiveness_percent }}% ESTIMATED EFFECTIVENESS</div>
+                <div class="rule">{{ control.adjustment_rule }}</div>
+                <p class="applies"><strong>Applies to:</strong> {% for scenario in control.scenarios.all %}{{ scenario.risk_name }}{% if not forloop.last %}, {% endif %}{% empty %}All scenarios{% endfor %}</p>
+                <a class="action" href="{% url 'home' %}?control={{ control.pk }}">Use in an assessment →</a>
+            </article>
+            {% empty %}<p class="empty">No active controls. Add one from Manage Controls.</p>{% endfor %}
+        </div>
+    </main>
+</div>
+</body>
+</html>

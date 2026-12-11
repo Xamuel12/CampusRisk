@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Risk Scenarios — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 24px; font-weight: 800; }
+        .side a { display: block; padding: 11px 12px; margin: 4px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; font-size: 13px; }
+        .side a:hover, .side a.active { background: #173b65; color: white; }
+        .main { min-width: 0; padding: 30px; }
+        .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .heading h1 { margin: 0; }
+        .intro { color: #75849a; line-height: 1.6; }
+        .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+        .card { padding: 20px; border: 1px solid #e5ebf3; border-radius: 12px; background: white; }
+        .icon { width: 44px; height: 44px; border-radius: 10px; background: #edf4ff; color: #3478f6; display: grid; place-items: center; }
+        .card h2 { margin: 14px 0 8px; font-size: 16px; }
+        .card p { color: #75849a; font-size: 13px; line-height: 1.6; }
+        .metrics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .metrics span { padding: 8px; border-radius: 6px; background: #f7f9fc; font-size: 11px; }
+        .action { display: inline-block; margin-top: 13px; color: #2767d8; font-size: 12px; font-weight: 700; text-decoration: none; }
+        .button { padding: 11px 14px; border-radius: 8px; background: #3478f6; color: white; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 800px) { .shell { grid-template-columns: minmax(0, 1fr); } .side { min-width: 0; min-height: auto; display: flex; gap: 4px; overflow-x: auto; padding: 10px; } .brand { display: none; } .side a { flex: 0 0 auto; margin: 0; } .grid { grid-template-columns: 1fr; } .main { padding: 20px 16px; } }
+        @media (max-width: 560px) { .heading { align-items: flex-start; flex-direction: column; } }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side" aria-label="Main navigation">
+        <div class="brand">◈ CampusShield</div>
+        <a href="{% url 'home' %}">Risk Assessment</a>
+        <a href="{% url 'risk_register' %}">Risk Register</a>
+        <a href="{% url 'history' %}">Assessment History</a>
+        {% if profile.role == "manager" %}<a href="{% url 'catalog' kind='assets' %}">Campus Assets</a>{% endif %}
+        <a class="active" href="{% url 'scenarios' %}">Risk Scenarios</a>
+        {% if profile.role == "manager" %}<a href="{% url 'catalog' kind='scenarios' %}">Manage Scenarios</a>{% endif %}
+        <a href="{% url 'controls' %}">Security Controls</a>
+        <a href="{% url 'profile' %}">Profile</a>
+        <a href="{% url 'settings' %}">Settings</a>
+    </aside>
+    <main class="main">
+        <div class="heading"><h1>Risk Scenarios</h1>{% if profile.role == "manager" %}<a class="button" href="{% url 'catalog' kind='scenarios' %}">Manage scenarios</a>{% endif %}</div>
+        <p class="intro">Default ratings seed the assessment form and can be adjusted for the asset and evidence under review.</p>
+        <div class="grid">
+            {% for risk in risks %}
+            <article class="card">
+                <div class="icon" aria-hidden="true">◆</div>
+                <h2>{{ risk.risk_name }}</h2>
+                <p>{{ risk.risk_description }}</p>
+                <p><strong>Possible impact:</strong> {{ risk.possible_effect }}</p>
+                <div class="metrics"><span>Default likelihood {{ risk.likelihood }}/5</span><span>Default impact {{ risk.impact }}/5</span></div>
+                {% if profile.role == "manager" %}<a class="action" href="{% url 'catalog_edit' kind='scenarios' pk=risk.pk %}">Edit scenario →</a>{% endif %}
+            </article>
+            {% empty %}<p>No active scenarios. Add one using Manage scenarios.</p>{% endfor %}
+        </div>
+    </main>
+</div>
+</body>
+</html>

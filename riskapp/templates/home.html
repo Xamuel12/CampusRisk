@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusShield — Risk Assessment</title>
+    <style>
+        :root {
+            --navy:#0b1f36; --navy-2:#102a46; --blue:#3478f6; --blue-dark:#235bd1;
+            --ink:#17243a; --muted:#75849a; --line:#e7edf5; --canvas:#f4f7fb;
+            --green:#20a47a; --amber:#e8a11a; --red:#d94a61;
+        }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:"Segoe UI",Inter,Arial,sans-serif; color:var(--ink); background:var(--canvas); }
+        .app { min-height:100vh; display:grid; grid-template-columns:238px minmax(0,1fr); }
+        .sidebar { background:linear-gradient(180deg,var(--navy),#0d263f); color:white; padding:24px 18px; position:fixed; inset:0 auto 0 0; width:238px; }
+        .brand { display:flex; align-items:center; gap:11px; padding:4px 8px 28px; }
+        .brand-icon { width:38px; height:42px; border-radius:11px; display:grid; place-items:center; background:linear-gradient(135deg,#63a7ff,#3576e8); box-shadow:0 8px 20px rgba(52,120,246,.28); }
+        .brand-name { font-size:16px; font-weight:750; letter-spacing:.2px; }
+        .brand-name span { display:block; color:#91a9c4; font-size:10px; font-weight:600; letter-spacing:1.4px; margin-top:2px; }
+        .nav-label { color:#718aa5; font-size:10px; font-weight:800; letter-spacing:1.3px; margin:10px 12px 8px; }
+        .nav-item { height:44px; display:flex; align-items:center; gap:12px; border-radius:9px; padding:0 12px; color:#aebbd0; font-size:13px; margin-bottom:4px; }
+        .nav-item.active { background:rgba(77,146,255,.16); color:white; box-shadow:inset 3px 0 #65a0ff; }
+        .nav-icon { width:19px; text-align:center; opacity:.95; }
+        .sidebar-footer { position:absolute; bottom:20px; left:18px; right:18px; }
+        .environment { border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.04); border-radius:10px; padding:12px; }
+        .environment small { color:#829bb5; }
+        .environment strong { display:flex; align-items:center; gap:7px; margin-top:5px; font-size:12px; }
+        .status-dot { width:7px; height:7px; background:#3dd598; border-radius:50%; box-shadow:0 0 8px #3dd598; }
+
+        .main { grid-column:2; min-width:0; }
+        .topbar { height:76px; background:white; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 34px; position:sticky; top:0; z-index:10; }
+        .page-title small { color:var(--muted); display:block; font-size:11px; letter-spacing:.5px; margin-bottom:3px; }
+        .page-title strong { font-size:20px; }
+        .top-actions { display:flex; align-items:center; gap:12px; }
+        .icon-button { width:38px; height:38px; border:1px solid var(--line); background:white; border-radius:9px; display:grid; place-items:center; color:#66809d; }
+        .profile { display:flex; align-items:center; gap:9px; border-left:1px solid var(--line); padding-left:14px; }
+        .avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#dce9ff,#87b2ee); display:grid; place-items:center; color:#315a91; font-weight:800; }
+        .profile strong { font-size:12px; display:block; }
+        .profile small { color:var(--muted); font-size:10px; }
+        .mobile-nav { display:none; }
+
+        .content { max-width:1240px; margin:auto; padding:28px 34px 40px; }
+        .welcome-panel { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:28px; align-items:center; margin-bottom:22px; padding:27px 30px; border:1px solid #dfe9f6; border-radius:14px; background:linear-gradient(115deg,#fff 0%,#f2f7ff 100%); box-shadow:0 8px 24px rgba(30,62,96,.04); }
+        .welcome-eyebrow { color:#3478f6; font-size:10px; font-weight:800; letter-spacing:1.5px; }
+        .welcome-copy h1 { max-width:470px; margin:9px 0; color:#102a46; font-size:clamp(23px,2.4vw,31px); line-height:1.2; }
+        .welcome-copy p { max-width:520px; margin:0; color:#687b91; font-size:12px; line-height:1.7; }
+        .tool-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+        .tool-link { position:relative; min-height:86px; display:flex; flex-direction:column; justify-content:center; padding:13px 34px 12px 14px; border:1px solid #e4ebf3; border-radius:10px; background:white; color:#17243a; text-decoration:none; transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease; }
+        .tool-link:hover { transform:translateY(-2px); border-color:#a9c7f5; box-shadow:0 7px 16px rgba(30,62,96,.08); }
+        .tool-link.primary { border-color:#bdd4f7; background:#fafdff; }
+        .tool-link > span { margin-bottom:5px; color:#7390b1; font-size:9px; font-weight:800; letter-spacing:1px; }
+        .tool-link strong { font-size:12px; }
+        .tool-link small { margin-top:4px; color:#75849a; font-size:9px; }
+        .tool-link b { position:absolute; top:14px; right:13px; color:#3478f6; font-size:14px; }
+        .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:18px; }
+        .summary-card { background:white; border:1px solid var(--line); border-radius:12px; padding:17px 18px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 6px 18px rgba(30,62,96,.035); }
+        .summary-card small { color:var(--muted); display:block; margin-bottom:6px; }
+        .summary-card strong { font-size:22px; }
+        .summary-icon { width:43px; height:43px; border-radius:11px; display:grid; place-items:center; font-size:18px; }
+        .summary-icon.blue { background:#edf4ff; color:#3a7bdd; }
+        .summary-icon.green { background:#eaf8f3; color:#179267; }
+        .summary-icon.amber { background:#fff5df; color:#bc7a10; }
+
+        .workspace { display:grid; grid-template-columns:340px minmax(0,1fr); gap:18px; align-items:start; }
+        .panel { background:white; border:1px solid var(--line); border-radius:13px; box-shadow:0 8px 24px rgba(30,62,96,.045); overflow:hidden; }
+        .panel-head { min-height:58px; padding:18px 20px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+        .panel-head h2 { margin:0; font-size:14px; }
+        .step { font-size:10px; color:#557398; background:#edf4ff; border-radius:20px; padding:6px 9px; font-weight:800; }
+        .form-body { padding:20px; }
+        .field { margin-bottom:16px; }
+        label { display:block; font-size:11px; font-weight:800; color:#4a5d73; margin-bottom:7px; }
+        .select-wrap { position:relative; }
+        .select-wrap:after { content:"⌄"; position:absolute; right:13px; top:8px; color:#8aa0b7; pointer-events:none; }
+        select { appearance:none; width:100%; height:43px; border:1px solid #dce5ef; border-radius:8px; background:#fbfcfe; color:#2e4055; padding:0 38px 0 12px; font:600 12px "Segoe UI",sans-serif; outline:none; }
+        select:focus { border-color:#77a4e8; box-shadow:0 0 0 3px rgba(52,120,246,.1); }
+        input[type="number"], textarea { width:100%; border:1px solid #dce5ef; border-radius:8px; background:#fbfcfe; color:#2e4055; padding:11px 12px; font:600 12px "Segoe UI",sans-serif; }
+        input[type="number"] { height:43px; }
+        textarea { resize:vertical; line-height:1.5; }
+        input:focus, textarea:focus { border-color:#77a4e8; outline:3px solid rgba(52,120,246,.1); }
+        .field-help { display:block; margin-top:5px; color:var(--muted); font-size:10px; line-height:1.5; }
+        .field-error, .form-error { color:#b83249; font-size:11px; margin-top:5px; }
+        .form-error { padding:10px; border-radius:8px; background:#fdecef; margin-bottom:12px; }
+        .form-error.success { background:#eaf8f3; color:#137a5b; }
+        .button-link { color:#2767d8; font-size:12px; font-weight:700; text-decoration:none; }
+        .button-link:hover { text-decoration:underline; }
+        button { width:100%; height:46px; border:none; border-radius:8px; background:linear-gradient(135deg,#3e82f5,#2767d8); color:white; font-weight:800; font-size:12px; cursor:pointer; box-shadow:0 8px 18px rgba(52,120,246,.18); }
+        button:hover { transform:translateY(-1px); box-shadow:0 11px 22px rgba(52,120,246,.24); }
+
+        .report { min-height:460px; }
+        .empty { min-height:400px; display:grid; place-items:center; text-align:center; padding:30px; }
+        .empty-art { width:92px; height:92px; border-radius:26px; margin:auto; display:grid; place-items:center; background:linear-gradient(145deg,#edf5ff,#dceaff); color:#4b80c8; font-size:34px; transform:rotate(-3deg); box-shadow:0 16px 30px rgba(75,128,200,.12); }
+        .empty h2 { margin:22px 0 8px; font-size:18px; }
+        .empty p { max-width:390px; color:var(--muted); line-height:1.65; font-size:12px; margin:0 auto; }
+
+        .report-body { padding:20px; }
+        .report-title { display:flex; justify-content:space-between; align-items:flex-start; padding-bottom:17px; border-bottom:1px solid var(--line); }
+        .report-title h2 { margin:0 0 5px; font-size:17px; }
+        .report-title p { margin:0; color:var(--muted); font-size:11px; }
+        .level { border-radius:20px; padding:7px 10px; font-size:10px; font-weight:800; }
+        .level.Low { background:#e8f7f1; color:#137a5b; }
+        .level.Moderate { background:#fff3d6; color:#9c690a; }
+        .level.High { background:#fde9ed; color:#b83249; }
+
+        .report-grid { display:grid; grid-template-columns:210px 1fr; gap:18px; padding-top:18px; }
+        .gauge-card { background:#f8fafc; border:1px solid var(--line); border-radius:10px; min-height:220px; display:grid; place-items:center; text-align:center; }
+        .gauge { width:150px; height:150px; border-radius:50%; background:conic-gradient(var(--gauge-color) var(--gauge-value),#e9eef5 0); display:grid; place-items:center; position:relative; }
+        .gauge:before { content:""; width:112px; height:112px; border-radius:50%; background:white; position:absolute; }
+        .gauge-content { position:relative; z-index:1; }
+        .gauge-content small { display:block; color:var(--muted); font-size:9px; }
+        .gauge-content strong { display:block; font-size:36px; margin:2px 0; }
+        .gauge-content span { font-size:10px; font-weight:800; }
+        .gauge.Low { --gauge-color:#20a47a; --gauge-value:33%; }
+        .gauge.Moderate { --gauge-color:#e8a11a; --gauge-value:66%; }
+        .gauge.High { --gauge-color:#d94a61; --gauge-value:92%; }
+
+        .detail-stack { display:flex; flex-direction:column; gap:10px; }
+        .parameter-row { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+        .parameter { border:1px solid var(--line); border-radius:9px; padding:12px; }
+        .parameter small { color:var(--muted); display:block; font-size:9px; }
+        .parameter strong { display:block; margin-top:5px; font-size:16px; }
+        .score-flow { display:grid; grid-template-columns:1fr 34px 1fr; align-items:center; gap:7px; }
+        .score-card { border-radius:9px; border:1px solid var(--line); padding:13px; }
+        .score-card small { color:var(--muted); font-size:9px; }
+        .score-card strong { display:block; font-size:23px; margin:3px 0; }
+        .score-card span { font-size:9px; font-weight:800; }
+        .flow-arrow { width:34px; height:34px; border-radius:50%; background:#edf4ff; color:#3d73b9; display:grid; place-items:center; }
+        .effect-box { border-left:3px solid #86ade2; background:#f7faff; border-radius:0 8px 8px 0; padding:11px 13px; font-size:11px; line-height:1.55; }
+        .effect-box strong { color:#315d8e; }
+        .control-box { margin-top:10px; border:1px solid #dceadf; background:#f4faf6; color:#47715a; border-radius:8px; padding:11px 13px; font-size:11px; }
+        .secondary-panel { margin-top:18px; padding:20px; }
+        .secondary-panel h2 { margin:0 0 6px; font-size:15px; }
+        .panel-intro { margin:0 0 14px; color:var(--muted); font-size:11px; line-height:1.5; }
+        .heatmap-wrap { overflow-x:auto; }
+        .heatmap { width:100%; min-width:360px; border-collapse:separate; border-spacing:4px; text-align:center; font-size:11px; }
+        .heatmap th { padding:7px; color:#60748b; font-weight:700; }
+        .heatmap td { min-width:42px; height:38px; border-radius:6px; font-weight:800; }
+        .heatmap .Low { background:#e8f7f1; color:#137a5b; }
+        .heatmap .Moderate { background:#fff3d6; color:#9c690a; }
+        .heatmap .High { background:#fde9ed; color:#b83249; }
+        .recent-list { display:grid; gap:8px; }
+        .recent-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-size:12px; }
+        .trend-list { display:grid; gap:11px; }
+        .trend-item { display:grid; grid-template-columns:90px minmax(0,1fr) 90px; gap:10px; align-items:center; font-size:11px; }
+        .trend-track { height:10px; overflow:hidden; border-radius:8px; background:#edf1f6; }
+        .trend-bar { height:100%; min-width:2px; border-radius:8px; background:#3478f6; }
+        .recent-item small { color:var(--muted); }
+
+        @media (max-width:1100px) { .workspace { grid-template-columns:minmax(0,1fr); } }
+        @media (max-width:900px) { .welcome-panel { grid-template-columns:1fr; gap:20px; } }
+        @media (max-width:1050px) { .summary { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        @media (max-width:820px) {
+            .app { grid-template-columns:1fr; }
+            .sidebar { display:none; }
+            .main { grid-column:1; }
+            .topbar { padding:0 20px; }
+            .content { padding:20px; }
+            .welcome-panel { padding:22px; }
+            .mobile-nav { display:flex; gap:6px; padding:10px 14px; overflow-x:auto; background:white; border-bottom:1px solid var(--line); }
+            .mobile-nav a { flex:0 0 auto; padding:9px 11px; border-radius:8px; color:#52657c; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap; }
+            .mobile-nav a:hover, .mobile-nav a.active { background:#edf4ff; color:#235bd1; }
+        }
+        @media (max-width:700px) { .report-grid { grid-template-columns:1fr; } }
+        @media (max-width:560px) {
+            .profile div:not(.avatar) { display:none; }
+            .summary { grid-template-columns:1fr; }
+            .parameter-row { grid-template-columns:1fr; }
+            .topbar { height:68px; padding:0 14px; }
+            .page-title strong { font-size:17px; }
+            .top-actions { gap:7px; }
+            .content { padding:16px 14px 28px; }
+            .welcome-panel { padding:19px 16px; }
+            .tool-links { grid-template-columns:1fr; }
+            .report-body { padding:16px; }
+            .report-title { gap:10px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">◈</div>
+            <div class="brand-name">CampusShield<span>RISK MANAGEMENT</span></div>
+        </div>
+        <div class="nav-label">WORKSPACE</div>
+        <a class="nav-item active" href="{% url 'home' %}" style="text-decoration:none"><span class="nav-icon">▦</span> Risk Assessment</a>
+        <a class="nav-item" href="{% url 'risk_register' %}" style="text-decoration:none"><span class="nav-icon">◷</span> Risk Register</a>
+        <a class="nav-item" href="{% url 'history' %}" style="text-decoration:none"><span class="nav-icon">▤</span> Assessment History</a>
+        <a class="nav-item" href="{% url 'scenarios' %}" style="text-decoration:none"><span class="nav-icon">◎</span> Risk Scenarios</a>
+        <a class="nav-item" href="{% url 'controls' %}" style="text-decoration:none"><span class="nav-icon">◆</span> Security Controls</a>
+        {% if profile.role == "manager" %}
+        <a class="nav-item" href="{% url 'catalog' kind='assets' %}" style="text-decoration:none"><span class="nav-icon">▣</span> Campus Assets</a>
+        <a class="nav-item" href="{% url 'catalog' kind='scenarios' %}" style="text-decoration:none"><span class="nav-icon">＋</span> Manage Scenarios</a>
+        <a class="nav-item" href="{% url 'catalog' kind='controls' %}" style="text-decoration:none"><span class="nav-icon">＋</span> Manage Controls</a>
+        {% endif %}
+        <div class="nav-label" style="margin-top:20px">SYSTEM</div>
+        <a class="nav-item" href="{% url 'settings' %}" style="text-decoration:none"><span class="nav-icon">⚙</span> Settings</a>
+        <a class="nav-item" href="{% url 'logout' %}" style="text-decoration:none"><span class="nav-icon">↪</span> Sign Out</a>
+        <div class="sidebar-footer">
+            <div class="environment"><small>System status</small><strong><span class="status-dot"></span> All modules operational</strong></div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="page-title"><small>CAMPAIGN / SECURITY</small><strong>Risk Assessment</strong></div>
+            <div class="top-actions"><div class="icon-button">⌕</div><div class="icon-button">♢</div><a href="{% url 'profile' %}" class="profile" style="text-decoration:none;color:inherit"><div class="avatar">{% if profile.profile_picture %}<img src="{{ profile.profile_picture.url }}" alt="Profile" style="width:38px;height:38px;border-radius:50%;object-fit:cover">{% else %}{{ request.user.first_name|first|default:request.user.username|first|upper }}{% endif %}</div><div><strong>{% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}{{ request.user.username }}{% endif %}</strong><small>{{ profile.department|default:"Campus Security" }}</small></div></a></div>
+        </header>
+        <nav class="mobile-nav" aria-label="Main navigation">
+            <a class="active" href="{% url 'home' %}">Risk Assessment</a>
+            <a href="{% url 'risk_register' %}">Risk Register</a>
+            <a href="{% url 'history' %}">History</a>
+            <a href="{% url 'scenarios' %}">Scenarios</a>
+            <a href="{% url 'controls' %}">Security Controls</a>
+            {% if profile.role == "manager" %}
+            <a href="{% url 'catalog' kind='assets' %}">Assets</a>
+            <a href="{% url 'catalog' kind='scenarios' %}">Manage Scenarios</a>
+            <a href="{% url 'catalog' kind='controls' %}">Manage Controls</a>
+            {% endif %}
+            <a href="{% url 'profile' %}">Profile</a>
+            <a href="{% url 'settings' %}">Settings</a>
+        </nav>
+
+        <main class="content">
+            <section class="welcome-panel" aria-labelledby="welcome-title">
+                <div class="welcome-copy">
+                    <span class="welcome-eyebrow">YOUR CAMPUS RISK WORKSPACE</span>
+                    <h1 id="welcome-title">Make campus risks easier to understand and act on.</h1>
+                    <p>CampusShield helps your team assess threats to campus assets, keep a shared risk register, and track the controls and actions that reduce exposure.</p>
+                </div>
+                <nav class="tool-links" aria-label="Risk management tools">
+                    <a class="tool-link primary" href="#assessment-form"><span>01</span><strong>Risk Assessment</strong><small>Evaluate a risk and its controls</small><b aria-hidden="true">→</b></a>
+                    <a class="tool-link" href="{% url 'risk_register' %}"><span>02</span><strong>Risk Register</strong><small>Review risks and treatment actions</small><b aria-hidden="true">→</b></a>
+                    <a class="tool-link" href="{% url 'scenarios' %}"><span>03</span><strong>Risk Scenarios</strong><small>Explore common campus threats</small><b aria-hidden="true">→</b></a>
+                    <a class="tool-link" href="{% url 'controls' %}"><span>04</span><strong>Security Controls</strong><small>See safeguards and their impact</small><b aria-hidden="true">→</b></a>
+                </nav>
+            </section>
+
+            <section class="summary">
+                <div class="summary-card"><div><small>Assessments</small><strong>{{ assessment_count }}</strong></div><div class="summary-icon blue">◫</div></div>
+                <div class="summary-card"><div><small>High residual risks</small><strong>{{ high_risk_count }}</strong></div><div class="summary-icon amber">!</div></div>
+                <div class="summary-card"><div><small>Open actions · overdue {{ overdue_action_count }}</small><strong>{{ open_action_count }}</strong></div><div class="summary-icon green">✓</div></div>
+            </section>
+
+            <section class="workspace" id="assessment-form">
+                <div class="panel">
+                    <div class="panel-head"><h2>New Risk Assessment</h2><span class="step">5 × 5 MATRIX</span></div>
+                    <form class="form-body" method="post">
+                        {% csrf_token %}
+                        {% if messages %}{% for message in messages %}<div class="form-error{% if message.tags == 'success' %} success{% endif %}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+                        <div class="field">
+                            <label for="id_asset">Campus asset</label>
+                            <div class="select-wrap"><select id="id_asset" name="asset" required>
+                                <option value="">Select an asset</option>
+                                {% for asset in form.asset.field.queryset %}
+                                <option value="{{ asset.pk }}" data-criticality="{{ asset.asset_value }}" {% if form.asset.value|stringformat:"s" == asset.pk|stringformat:"s" %}selected{% endif %}>{{ asset.asset_name }} · criticality {{ asset.asset_value }}/5</option>
+                                {% endfor %}
+                            </select></div>
+                            <small class="field-help">Criticality is context; rate impact for this specific asset and scenario.</small>
+                            {% for error in form.asset.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="field">
+                            <label for="id_risk">Risk scenario</label>
+                            <div class="select-wrap"><select id="id_risk" name="risk" required>
+                                <option value="">Select a risk scenario</option>
+                                {% for risk in form.risk.field.queryset %}
+                                <option value="{{ risk.pk }}" data-likelihood="{{ risk.likelihood }}" data-impact="{{ risk.impact }}" {% if form.risk.value|stringformat:"s" == risk.pk|stringformat:"s" %}selected{% endif %}>{{ risk.risk_name }}</option>
+                                {% endfor %}
+                            </select></div>
+                            {% for error in form.risk.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="field">
+                            <label for="id_control">Security control <span style="color:#9aa8b7;font-weight:500">— Optional</span></label>
+                            <div class="select-wrap">{{ form.control }}</div>
+                            {% for error in form.control.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="parameter-row">
+                            <div class="field"><label for="id_likelihood">Likelihood (1–5)</label>{{ form.likelihood }}{% for error in form.likelihood.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+                            <div class="field"><label for="id_impact">Impact (1–5)</label>{{ form.impact }}{% for error in form.impact.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+                        </div>
+                        <div class="field"><label for="id_confidence">Confidence (1–5)</label>{{ form.confidence }}<small class="field-help">How confident are you in these ratings? 1 = low, 5 = high.</small>{% for error in form.confidence.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+                        <div class="field"><label for="id_rationale">Assessment rationale / evidence</label>{{ form.rationale }}<small class="field-help">Record the assumptions or evidence behind your ratings.</small>{% for error in form.rationale.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+                        <button type="submit">Save Risk Assessment →</button>
+                    </form>
+                </div>
+
+                <div class="panel report">
+                    <div class="panel-head"><h2>Assessment Report</h2><span class="step">LIVE RESULT</span></div>
+                    {% if result %}
+                    <div class="report-body">
+                        <div class="report-title"><div><h2>{{ result.risk_name }} Risk Assessment</h2><p>Asset: {{ result.asset_name }} · 5 × 5 likelihood × impact</p></div><span class="level {{ result.new_level }}">{{ result.new_level }} residual risk</span></div>
+                        <div class="report-grid">
+                            <div class="gauge-card">
+                                <div class="gauge {{ result.new_level }}"><div class="gauge-content"><small>RESIDUAL SCORE</small><strong>{{ result.new_score }}</strong><span>{{ result.new_level|upper }}</span></div></div>
+                            </div>
+                            <div class="detail-stack">
+                                <div class="parameter-row">
+                                    <div class="parameter"><small>LIKELIHOOD</small><strong>{{ result.likelihood }} / 5</strong></div>
+                                    <div class="parameter"><small>IMPACT</small><strong>{{ result.impact }} / 5</strong></div>
+                                    <div class="parameter"><small>ASSET CRITICALITY</small><strong>{{ result.asset_value }} / 5</strong></div>
+                                </div>
+                                <div class="score-flow">
+                                    <div class="score-card"><small>INHERENT</small><strong>{{ result.initial_score }}</strong><span>{{ result.initial_level }}</span></div>
+                                    <div class="flow-arrow">→</div>
+                                    <div class="score-card"><small>RESIDUAL</small><strong>{{ result.new_score }}</strong><span>{{ result.new_level }}</span></div>
+                                </div>
+                                <div class="effect-box"><strong>Possible impact</strong><br>{{ result.effect }}</div>
+                                <div class="control-box">{% if result.control_applied %}✓ {{ result.control_name }} applied · Estimated reduction: <strong>{{ result.reduction }} points</strong>{% elif result.control_name != "No control selected" and not result.control_applicable %}{{ result.control_name }} is not mapped to this scenario; no reduction applied.{% elif result.control_name != "No control selected" %}{{ result.control_name }} is applicable, but the selected rating cannot be reduced further.{% else %}No control selected; inherent and residual scores are the same.{% endif %}</div>
+                                <a class="button-link" href="{% url 'risk_detail' result.assessment_id %}">Add owner, treatment plan and review dates →</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="empty"><div><div class="empty-art">⌁</div><h2>Ready to assess a risk</h2><p>Select a campus asset, choose a risk scenario and optionally apply a security control to generate a detailed assessment.</p></div></div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="panel secondary-panel" aria-labelledby="heatmap-title">
+                <h2 id="heatmap-title">Inherent risk heat map</h2>
+                <p class="panel-intro">Saved assessments by likelihood and impact. Scores are likelihood × impact (1–25).</p>
+                <div class="heatmap-wrap">
+                    <table class="heatmap">
+                        <caption class="panel-intro">Likelihood rows, impact columns; cell values show assessment counts.</caption>
+                        <thead><tr><th scope="col">Likelihood ↓ / Impact →</th>{% for cell in heatmap.0 %}<th scope="col">{{ cell.impact }}</th>{% endfor %}</tr></thead>
+                        <tbody>{% for row in heatmap %}<tr><th scope="row">{{ row.0.likelihood }}</th>{% for cell in row %}<td class="{{ cell.level }}" aria-label="Likelihood {{ cell.likelihood }}, impact {{ cell.impact }}, {{ cell.count }} assessments">{{ cell.count }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel secondary-panel" aria-labelledby="trend-title">
+                <h2 id="trend-title">Monthly assessment activity</h2>
+                <p class="panel-intro">Assessment volume and average residual score for the latest six months with activity.</p>
+                <div class="trend-list">
+                    {% for month in trend %}
+                    <div class="trend-item">
+                        <strong>{{ month.month|date:"M Y" }}</strong>
+                        <div class="trend-track" role="img" aria-label="{{ month.total }} assessments">
+                            <div class="trend-bar" style="width:{{ month.bar_width }}%"></div>
+                        </div>
+                        <span>{{ month.total }} · avg {{ month.average_score|floatformat:1 }}</span>
+                    </div>
+                    {% empty %}<p class="panel-intro">Monthly trends will appear after you save assessments.</p>{% endfor %}
+                </div>
+            </section>
+
+            <section class="panel secondary-panel">
+                <div class="panel-head" style="padding:0 0 12px;min-height:auto"><h2>Recent assessments</h2><a class="button-link" href="{% url 'risk_register' %}">Open risk register →</a></div>
+                <div class="recent-list">
+                    {% for assessment in recent_results %}
+                    <div class="recent-item">
+                        <div><strong>{{ assessment.risk.risk_name }}</strong><br><small>{{ assessment.asset.asset_name }} · {{ assessment.simulation_date|date:"M d, Y" }}</small></div>
+                        <a class="button-link" href="{% url 'risk_detail' assessment.pk %}">{{ assessment.new_level }} · {{ assessment.new_score }}</a>
+                    </div>
+                    {% empty %}<p class="panel-intro">No saved assessments yet. Your risk register will appear here.</p>{% endfor %}
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script>
+    const riskSelect = document.getElementById("id_risk");
+    const likelihoodInput = document.getElementById("id_likelihood");
+    const impactInput = document.getElementById("id_impact");
+    riskSelect.addEventListener("change", () => {
+        const selected = riskSelect.options[riskSelect.selectedIndex];
+        if (selected.dataset.likelihood) likelihoodInput.value = selected.dataset.likelihood;
+        if (selected.dataset.impact) impactInput.value = selected.dataset.impact;
+    });
+</script>
+</body>
+</html>

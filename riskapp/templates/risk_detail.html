@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ assessment.risk.risk_name }} — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 24px; font-weight: 800; }
+        .side a { display: block; padding: 11px 12px; margin: 4px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; font-size: 13px; }
+        .side a:hover { background: #173b65; color: white; }
+        .main { min-width: 0; padding: 30px; }
+        .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .75fr); gap: 18px; align-items: start; margin-top: 20px; }
+        .card { padding: 22px; border: 1px solid #e5ebf3; border-radius: 12px; background: white; }
+        .card h2 { margin-top: 0; font-size: 17px; }
+        .scores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .score { padding: 14px; border-radius: 9px; background: #f7f9fc; }
+        .score small { display: block; color: #75849a; font-size: 11px; }
+        .score strong { display: block; margin-top: 5px; font-size: 21px; }
+        .field { margin-bottom: 15px; }
+        .field label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+        .field input, .field select, .field textarea { width: 100%; max-width: 100%; padding: 10px 12px; border: 1px solid #dbe4ef; border-radius: 8px; font: inherit; }
+        .field textarea { resize: vertical; }
+        .errors, .message { margin: 10px 0; padding: 10px; border-radius: 8px; background: #fdecef; color: #b83249; font-size: 12px; }
+        .message.success { background: #eaf8f3; color: #137a5b; }
+        .button { padding: 11px 16px; border: 0; border-radius: 8px; background: #3478f6; color: white; font-weight: 700; cursor: pointer; }
+        .event { padding: 12px 0; border-bottom: 1px solid #edf1f6; }
+        .event:last-child { border-bottom: 0; }
+        .event small { color: #75849a; }
+        @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+        @media (max-width: 700px) { .shell { grid-template-columns: 1fr; } .side { min-height: auto; } .main { padding: 20px 16px; } }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side">
+        <div class="brand">◈ CampusShield</div>
+        <a href="{% url 'home' %}">Risk Assessment</a>
+        <a href="{% url 'risk_register' %}">Risk Register</a>
+        <a href="{% url 'history' %}">Assessment History</a>
+        <a href="{% url 'profile' %}">Profile</a>
+        <a href="{% url 'settings' %}">Settings</a>
+    </aside>
+    <main class="main">
+        <a href="{% url 'risk_register' %}">← Back to risk register</a>
+        <h1>{{ assessment.risk.risk_name }} on {{ assessment.asset.asset_name }}</h1>
+        <p>Assessed {{ assessment.simulation_date|date:"M d, Y H:i" }} · Confidence {{ assessment.confidence }}/5</p>
+        {% if messages %}{% for message in messages %}<div class="message success" role="status">{{ message }}</div>{% endfor %}{% endif %}
+        <div class="columns">
+            <section class="card">
+                <h2>Assessment details</h2>
+                <div class="scores">
+                    <div class="score"><small>Inherent risk</small><strong>{{ assessment.initial_score }} · {{ assessment.initial_level }}</strong></div>
+                    <div class="score"><small>Residual risk</small><strong>{{ assessment.new_score }} · {{ assessment.new_level }}</strong></div>
+                    <div class="score"><small>Inherent ratings</small><strong>{{ assessment.initial_likelihood }} × {{ assessment.initial_impact }}</strong></div>
+                    <div class="score"><small>Residual ratings</small><strong>{{ assessment.residual_likelihood }} × {{ assessment.residual_impact }}</strong></div>
+                </div>
+                <p><strong>Asset criticality:</strong> {{ assessment.asset.asset_value }}/5</p>
+                <p><strong>Department:</strong> {{ assessment.asset.department|default:"Not assigned" }}</p>
+                <p><strong>Scoring thresholds at assessment:</strong> Low ≤ {{ assessment.low_risk_threshold_used }}, Moderate ≤ {{ assessment.moderate_risk_threshold_used }}, High above that.</p>
+                <p><strong>Applied control:</strong> {{ assessment.control|default:"None" }}</p>
+                <p><strong>Possible impact:</strong> {{ assessment.risk.possible_effect }}</p>
+                <p><strong>Rationale / evidence:</strong> {{ assessment.rationale|default:"Not provided" }}</p>
+            </section>
+            <section class="card">
+                <h2>Treatment and review</h2>
+                {% if can_edit %}
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="field">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% for error in field.errors %}<div class="errors">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    <button class="button" type="submit">Save treatment plan</button>
+                </form>
+                {% else %}
+                <p>Only workspace managers or the assigned risk owner can update this treatment plan.</p>
+                {% endif %}
+            </section>
+            <section class="card">
+                <h2>Audit timeline</h2>
+                {% for event in audit_events %}
+                <div class="event"><strong>{{ event.action|title }}</strong><br>{{ event.details }}<br><small>{{ event.created_at|date:"M d, Y H:i" }}</small></div>
+                {% empty %}<p>No changes recorded.</p>{% endfor %}
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

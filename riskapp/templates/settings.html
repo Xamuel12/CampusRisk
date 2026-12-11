@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px 1fr; }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 30px; font-weight: 800; }
+        .brand span { display: block; color: #91a9c4; font-size: 10px; letter-spacing: 2px; }
+        .side a { display: block; padding: 13px; margin: 5px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; }
+        .side a:hover, .side a.active { background: #173b65; color: white; }
+        .main { padding: 30px; }
+        .card { max-width: 700px; margin-top: 24px; padding: 26px; border: 1px solid #e5ebf3; border-radius: 14px; background: white; }
+        .field { margin-bottom: 16px; }
+        .field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; }
+        .field input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #dbe4ef; border-radius: 8px; }
+        .field small { display:block; margin-top:5px; color:#75849a; line-height:1.5; }
+        .field-error { margin-top:5px; color:#b83249; font-size:12px; }
+        .button { min-width: 180px; height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #3478f6; color: white; font-weight: 800; cursor: pointer; }
+        .button:hover { background: #235bd1; }
+        .message { margin: 16px 0; padding: 12px; border-radius: 8px; }
+        .success { background: #eaf8f3; color: #137a5b; }
+        .error { background: #fdecef; color: #b83249; }
+        @media (max-width: 700px) {
+            .shell { grid-template-columns: 1fr; }
+            .side { min-height: auto; }
+            .main { padding: 20px 18px; }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side">
+        <div class="brand">◈ CampusShield<span>RISK MANAGEMENT</span></div>
+        <a href="{% url 'home' %}">▦ Risk Assessment</a>
+        <a href="{% url 'history' %}">◷ Simulation History</a>
+        <a href="{% url 'scenarios' %}">◎ Risk Scenarios</a>
+        <a href="{% url 'controls' %}">◆ Security Controls</a>
+        <a href="{% url 'profile' %}">◉ Profile</a>
+        <a class="active" href="{% url 'settings' %}">⚙ Settings</a>
+        <a href="{% url 'logout' %}">↪ Sign Out</a>
+    </aside>
+    <main class="main">
+        <h1>Account Settings</h1>
+        <p>Workspace role: <strong>{{ profile.get_role_display }}</strong></p>
+        {% if messages %}
+            {% for message in messages %}
+            <div class="message {% if message.tags == 'error' %}error{% else %}success{% endif %}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        <form class="card" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="password">
+            <h2>Change Password</h2>
+            <p>Verify your current password before choosing a new one.</p>
+            <div class="field">
+                <label for="current-password">Current password</label>
+                <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+                <label for="new-password">New password</label>
+                <input id="new-password" name="new_password" type="password" autocomplete="new-password" required>
+            </div>
+            <div class="field">
+                <label for="confirm-password">Confirm new password</label>
+                <input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" required>
+            </div>
+            <button class="button" type="submit">Update Password</button>
+        </form>
+        <form class="card" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="thresholds">
+            <h2>Risk scoring thresholds</h2>
+            <p>Scores use likelihood × impact on a 1–25 matrix. Set the cutoffs used to label Low, Moderate, and High risk in this workspace.</p>
+            {% for field in threshold_form %}
+            <div class="field">
+                {{ field.label_tag }}
+                {{ field }}
+                <small>{{ field.help_text }}</small>
+                {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            {% for error in threshold_form.non_field_errors %}<div class="message error">{{ error }}</div>{% endfor %}
+            <button class="button" type="submit">Save thresholds</button>
+        </form>
+    </main>
+</div>
+</body>
+</html>

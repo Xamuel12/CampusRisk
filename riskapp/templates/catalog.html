@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ config.title }} — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 24px; font-weight: 800; }
+        .side a { display: block; padding: 11px 12px; margin: 4px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; font-size: 13px; }
+        .side a:hover, .side a.active { background: #173b65; color: white; }
+        .main { min-width: 0; padding: 30px; }
+        .columns { display: grid; grid-template-columns: minmax(270px, 360px) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
+        .card { padding: 22px; border: 1px solid #e5ebf3; border-radius: 12px; background: white; }
+        .card h2 { margin: 0 0 16px; font-size: 17px; }
+        .field { margin-bottom: 15px; }
+        .field label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+        .field input:not([type="checkbox"]), .field select, .field textarea { width: 100%; max-width: 100%; padding: 10px 12px; border: 1px solid #dbe4ef; border-radius: 8px; font: inherit; }
+        .field textarea { resize: vertical; }
+        .field ul { padding-left: 20px; }
+        .field li { margin: 6px 0; }
+        .help { display: block; margin-top: 5px; color: #75849a; font-size: 11px; }
+        .errors, .messages { padding: 11px; margin: 10px 0; border-radius: 8px; background: #fdecef; color: #b83249; font-size: 12px; }
+        .messages.success { background: #eaf8f3; color: #137a5b; }
+        .button { display: inline-block; padding: 11px 15px; border: 0; border-radius: 8px; background: #3478f6; color: white; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .button.secondary { background: #edf4ff; color: #235bd1; }
+        .item { display: flex; justify-content: space-between; gap: 14px; padding: 15px 0; border-bottom: 1px solid #edf1f6; }
+        .item:last-child { border-bottom: 0; }
+        .item h3 { margin: 0 0 4px; font-size: 14px; }
+        .item p, .muted { margin: 0; color: #75849a; font-size: 12px; line-height: 1.5; }
+        .actions { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; }
+        .actions form { margin: 0; }
+        .actions button { padding: 7px 10px; border: 1px solid #dbe4ef; border-radius: 7px; background: white; color: #52657c; cursor: pointer; }
+        .archived { opacity: .65; }
+        @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+        @media (max-width: 700px) { .shell { grid-template-columns: 1fr; } .side { min-height: auto; } .main { padding: 20px 16px; } .item { flex-direction: column; } }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side">
+        <div class="brand">◈ CampusShield</div>
+        <a href="{% url 'home' %}">Risk Assessment</a>
+        <a href="{% url 'risk_register' %}">Risk Register</a>
+        <a href="{% url 'history' %}">Assessment History</a>
+        <a href="{% url 'catalog' kind='assets' %}" {% if kind == "assets" %}class="active"{% endif %}>Campus Assets</a>
+        <a href="{% url 'scenarios' %}">Risk Scenarios</a>
+        <a href="{% url 'controls' %}">Security Controls</a>
+        <a href="{% url 'profile' %}">Profile</a>
+        <a href="{% url 'settings' %}">Settings</a>
+        <a href="{% url 'logout' %}">Sign Out</a>
+    </aside>
+    <main class="main">
+        <h1>Manage {{ config.title|lower }}</h1>
+        <p class="muted">Catalog entries belong to your account. Archive entries to keep existing assessment history intact.</p>
+        {% if messages %}{% for message in messages %}<div class="messages {% if message.tags == 'success' %}success{% endif %}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+        <div class="columns">
+            <section class="card">
+                <h2>Add {{ config.singular }}</h2>
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="field">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+                        {% for error in field.errors %}<div class="errors">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}<div class="errors">{{ error }}</div>{% endfor %}
+                    <button class="button" type="submit">Add {{ config.singular }}</button>
+                </form>
+            </section>
+            <section class="card">
+                <h2>Your {{ config.title|lower }}</h2>
+                {% for item in items %}
+                <article class="item {% if not item.is_active %}archived{% endif %}">
+                    <div>
+                        <h3>{{ item }}</h3>
+                        {% if kind == "assets" %}
+                        <p>{{ item.asset_description }}</p><p>Department: {{ item.department|default:"Not assigned" }} · criticality {{ item.asset_value }}/5</p>
+                        {% elif kind == "scenarios" %}
+                        <p>{{ item.risk_description }}</p><p>Default likelihood {{ item.likelihood }}/5 · impact {{ item.impact }}/5</p>
+                        {% else %}
+                        <p>{{ item.control_description }}</p><p>{{ item.get_affected_parameter_display }} · {{ item.effectiveness_percent }}% estimated effectiveness</p>
+                        {% endif %}
+                        {% if not item.is_active %}<p><strong>Archived</strong></p>{% endif %}
+                    </div>
+                    <div class="actions">
+                        <a class="button secondary" href="{% url 'catalog_edit' kind=kind pk=item.pk %}">Edit</a>
+                        <form method="post" action="{% url 'catalog_toggle' kind=kind pk=item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">{% if item.is_active %}Archive{% else %}Reactivate{% endif %}</button>
+                        </form>
+                    </div>
+                </article>
+                {% empty %}<p class="muted">No catalog entries yet.</p>{% endfor %}
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Risk Register — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17243a; background: #f4f7fb; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+        .side { min-height: 100vh; padding: 24px 18px; background: #0b1f36; color: white; }
+        .brand { padding: 8px; margin-bottom: 24px; font-weight: 800; }
+        .side a { display: block; padding: 11px 12px; margin: 4px 0; border-radius: 8px; color: #b4c1d2; text-decoration: none; font-size: 13px; }
+        .side a:hover, .side a.active { background: #173b65; color: white; }
+        .main { min-width: 0; padding: 30px; }
+        .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .top h1 { margin: 0; }
+        .card { padding: 20px; margin-top: 20px; border: 1px solid #e5ebf3; border-radius: 12px; background: white; }
+        .filters { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(5, minmax(120px, 150px)) auto auto; gap: 10px; align-items: end; }
+        .filters label { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 700; }
+        .filters input, .filters select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid #dbe4ef; border-radius: 7px; background: white; }
+        .button { display: inline-flex; height: 40px; align-items: center; justify-content: center; padding: 0 14px; border: 0; border-radius: 7px; background: #3478f6; color: white; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+        .button.light { background: #edf4ff; color: #235bd1; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; }
+        th, td { padding: 13px 10px; border-bottom: 1px solid #edf1f6; vertical-align: top; font-size: 12px; }
+        th { color: #75849a; font-size: 10px; letter-spacing: .4px; text-transform: uppercase; }
+        td small { color: #75849a; }
+        .level { display: inline-block; padding: 5px 8px; border-radius: 15px; font-size: 10px; font-weight: 800; }
+        .level.Low { background: #e8f7f1; color: #137a5b; }
+        .level.Moderate { background: #fff3d6; color: #9c690a; }
+        .level.High { background: #fde9ed; color: #b83249; }
+        .muted { color: #75849a; }
+        .empty { padding: 28px; text-align: center; color: #75849a; }
+        @media (max-width: 1100px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 700px) {
+            .shell { grid-template-columns: 1fr; }
+            .side { min-height: auto; display: flex; gap: 4px; overflow-x: auto; padding: 10px; }
+            .brand { display: none; }
+            .side a { flex: 0 0 auto; margin: 0; }
+            .main { padding: 20px 14px; }
+            .top { align-items: flex-start; flex-direction: column; }
+            .filters { grid-template-columns: 1fr; }
+        }
+        @media print { .side, .filters, .button, .top > a { display: none !important; } .shell { display: block; } .main { padding: 0; } .card { border: 0; } }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="side" aria-label="Main navigation">
+        <div class="brand">◈ CampusShield</div>
+        <a href="{% url 'home' %}">Risk Assessment</a>
+        <a class="active" href="{% url 'risk_register' %}">Risk Register</a>
+        <a href="{% url 'history' %}">History</a>
+        {% if profile.role == "manager" %}<a href="{% url 'catalog' kind='assets' %}">Assets</a>{% endif %}
+        <a href="{% url 'scenarios' %}">Scenarios</a>
+        <a href="{% url 'controls' %}">Controls</a>
+        <a href="{% url 'profile' %}">Profile</a>
+        <a href="{% url 'settings' %}">Settings</a>
+    </aside>
+    <main class="main">
+        <div class="top">
+            <div><h1>Risk Register</h1><p class="muted">Your assessments, residual risks, and treatment progress.</p></div>
+            <a class="button" href="{% url 'home' %}">＋ New assessment</a>
+        </div>
+        <section class="card">
+            <form class="filters" method="get">
+                <div><label for="q">Search</label><input id="q" name="q" value="{{ filters.q }}" placeholder="Risk, asset, owner, action"></div>
+                <div><label for="status">Action status</label><select id="status" name="status"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+                <div><label for="level">Residual level</label><select id="level" name="level"><option value="">All levels</option>{% for value in level_choices %}<option value="{{ value }}" {% if filters.level == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+                <div><label for="department">Department</label><select id="department" name="department"><option value="">All departments</option>{% for department in department_choices %}<option value="{{ department }}" {% if filters.department == department %}selected{% endif %}>{{ department }}</option>{% endfor %}</select></div>
+                <div><label for="date-from">From</label><input id="date-from" name="date_from" type="date" value="{{ filters.date_from }}"></div>
+                <div><label for="date-to">To</label><input id="date-to" name="date_to" type="date" value="{{ filters.date_to }}"></div>
+                <button class="button" type="submit">Filter</button>
+                <a class="button light" href="{% url 'export_history' %}?q={{ filters.q|urlencode }}&status={{ filters.status|urlencode }}&level={{ filters.level|urlencode }}&department={{ filters.department|urlencode }}&date_from={{ filters.date_from|urlencode }}&date_to={{ filters.date_to|urlencode }}">Export CSV</a>
+                <button class="button light" type="button" onclick="window.print()">Print / Save as PDF</button>
+            </form>
+            {% if filters.date_error %}<p role="alert" style="color:#b83249">Use valid dates in YYYY-MM-DD format.</p>{% endif %}
+            {% if filters.department_error %}<p role="alert" style="color:#b83249">That department is not in your workspace.</p>{% endif %}
+        </section>
+        <section class="card table-wrap">
+            <table>
+                <thead><tr><th>Risk / asset</th><th>Inherent</th><th>Residual</th><th>Owner / status</th><th>Treatment / due</th><th>Assessed</th><th></th></tr></thead>
+                <tbody>
+                    {% for result in results %}
+                    <tr>
+                        <td><strong>{{ result.risk.risk_name }}</strong><br><small>{{ result.asset.asset_name }}{% if result.asset.department %} · {{ result.asset.department }}{% endif %}</small></td>
+                        <td>{{ result.initial_score }} · {{ result.initial_level }}<br><small>{{ result.initial_likelihood }} × {{ result.initial_impact }}</small></td>
+                        <td><span class="level {{ result.new_level }}">{{ result.new_level }}</span><br>{{ result.new_score }} · {{ result.residual_likelihood }} × {{ result.residual_impact }}</td>
+                        <td>{{ result.risk_owner|default:"Unassigned" }}<br><small>{{ result.get_status_display }}</small></td>
+                        <td>{{ result.get_treatment_display }}<br><small>{% if result.due_date %}Due {{ result.due_date|date:"M d, Y" }}{% else %}No due date{% endif %}</small></td>
+                        <td>{{ result.simulation_date|date:"M d, Y" }}</td>
+                        <td><a href="{% url 'risk_detail' result.pk %}">Open</a></td>
+                    </tr>
+                    {% empty %}<tr><td class="empty" colspan="7">No assessments match these filters. Create an assessment or adjust the filters.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

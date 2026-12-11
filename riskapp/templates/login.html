@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in — CampusShield</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #17243a; background: #0b1f36; }
+        .shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 480px); }
+        .intro { display: flex; align-items: center; padding: clamp(32px, 8vw, 90px); background: linear-gradient(135deg, #0b1f36, #183c63); color: white; }
+        .brand { font-size: 28px; font-weight: 800; }
+        .brand small { display: block; margin-top: 8px; color: #91a9c4; font-size: 11px; letter-spacing: 3px; }
+        .tagline { max-width: 520px; margin: 70px 0 20px; font-size: clamp(32px, 4vw, 48px); line-height: 1.15; }
+        .intro p { max-width: 500px; color: #b8c7d8; line-height: 1.7; }
+        .card { display: flex; flex-direction: column; justify-content: center; padding: clamp(28px, 6vw, 64px); background: white; }
+        .card h1 { margin: 0 0 8px; font-size: 28px; }
+        .card > p { margin: 0 0 32px; color: #75849a; }
+        .field { margin-bottom: 18px; }
+        .field label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+        .field input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid #dbe4ef; border-radius: 8px; font: inherit; }
+        .field input:focus { border-color: #3478f6; outline: 3px solid #dbeaff; }
+        .button { width: 100%; min-height: 48px; border: 0; border-radius: 8px; background: #3478f6; color: white; font-weight: 800; cursor: pointer; }
+        .button:hover { background: #235bd1; }
+        .message { margin-bottom: 14px; padding: 12px; border-radius: 8px; background: #fdecef; color: #b83249; }
+        .link { margin-top: 22px; color: #75849a; font-size: 13px; text-align: center; }
+        .link a { color: #3478f6; font-weight: 700; text-decoration: none; }
+        @media (max-width: 800px) {
+            .shell { grid-template-columns: 1fr; }
+            .intro { display: none; }
+            .card { min-height: 100vh; padding: 40px clamp(22px, 8vw, 64px); }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <section class="intro">
+        <div>
+            <div class="brand">◈ CampusShield<small>RISK MANAGEMENT</small></div>
+            <h2 class="tagline">Campus security starts with clear risk decisions.</h2>
+            <p>Assess campus information risks, model security controls, and keep track of the actions that reduce exposure.</p>
+        </div>
+    </section>
+    <main class="card">
+        <h1>Welcome back</h1>
+        <p>Sign in to continue to your CampusShield workspace.</p>
+        {% if messages %}{% for message in messages %}<div class="message" role="status">{{ message }}</div>{% endfor %}{% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required></div>
+            <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+            <button class="button" type="submit">Sign in</button>
+        </form>
+        <div class="link">New to CampusShield? <a href="{% url 'signup' %}">Create an account</a></div>
+    </main>
+</div>
+</body>
+</html>
